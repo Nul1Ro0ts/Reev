@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Reev
+GenericName=Reverse Engineering Console
+Comment=Deep static reverse engineering, decompilation and malware triage
+Exec=@REEV_BIN@ gui
+Icon=reev
+Terminal=false
+Categories=Development;
+Keywords=reverse;engineering;decompile;malware;analysis;binary;ghidra;
+StartupNotify=true
+StartupWMClass=Reev

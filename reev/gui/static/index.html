@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Reev — Reverse Engineering Console</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M8 25V7h7.6c3.5 0 5.9 2 5.9 5.1 0 2.4-1.4 4.1-3.6 4.8L22.6 25h-4.2l-3.9-7.1H12V25H8zm4-10.4h3.1c1.5 0 2.5-.8 2.5-2.1s-1-2.1-2.5-2.1H12v4.2z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Reev</div>
+          <div class="brand-sub">reverse engineering</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-view="analyze">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2.5-7 4 14 2.5-7H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Analyze</span><kbd>1</kbd>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7V3zm7 0v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Reports</span><span class="nav-count" id="navReportCount">0</span>
+        </button>
+        <button class="nav-item" data-view="agents">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v1h2a3 3 0 0 1 3 3v2h-1a3 3 0 0 0 0 6h1v2a3 3 0 0 1-3 3h-2v-1a3 3 0 0 0-6 0v1H7a3 3 0 0 1-3-3v-2h1a3 3 0 0 0 0-6H4v-2a3 3 0 0 1 3-3h2V6a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Agents</span><span class="nav-dot" id="navAgentDot"></span>
+        </button>
+        <button class="nav-item" data-view="system">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>System</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="engine-pill" id="enginePill">
+          <span class="dot"></span>
+          <div class="engine-copy">
+            <div class="engine-title" id="engineTitle">Checking sandbox…</div>
+            <div class="engine-sub" id="engineSub">runtime status</div>
+          </div>
+        </div>
+        <div class="version-row">
+          <span>Reev v<span id="versionText">…</span></span>
+          <span class="local-tag">127.0.0.1</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow" id="viewEyebrow">WORKSPACE</div>
+          <h1 id="viewTitle">Analyze sample</h1>
+        </div>
+        <div class="top-actions">
+          <span class="chip chip-mode" id="modeChip">mode: auto</span>
+          <button class="btn ghost sm" id="refreshBtn" title="Refresh runtime data">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Refresh
+          </button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-analyze">
+        <div class="analyze-grid">
+          <div class="stack">
+            <div class="card drop-card" id="dropCard">
+              <div class="drop-inner">
+                <div class="drop-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v1.7A2.8 2.8 0 0 0 6.8 21h10.4a2.8 2.8 0 0 0 2.8-2.8v-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="drop-title">Drop a sample, archive or script</div>
+                <div class="drop-sub">or <button class="linklike" id="browseBtn">browse files</button> · passive analysis, never executed</div>
+                <input type="file" id="fileInput" hidden>
+                <div class="pending-file" id="pendingFile" hidden>
+                  <span class="file-glyph">◆</span>
+                  <div class="pending-meta">
+                    <div class="pending-name" id="pendingName"></div>
+                    <div class="pending-size" id="pendingSize"></div>
+                  </div>
+                  <button class="icon-btn" id="clearFileBtn" title="Remove file">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card pad">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">Target &amp; options</div>
+                  <div class="section-desc">Local path works for files, folders and archives. Docker isolation is used when available.</div>
+                </div>
+              </div>
+              <div class="path-row">
+                <div class="input-wrap grow">
+                  <span class="input-prefix">/</span>
+                  <input type="text" id="pathInput" spellcheck="false" autocomplete="off" placeholder="path on this machine, e.g. /tmp/sample.elf or ~/Downloads/archive.zip">
+                </div>
+                <button class="btn secondary" id="usePathBtn" title="Analyze the path instead of an upload">Use path</button>
+              </div>
+              <div class="options-grid">
+                <label class="opt">
+                  <span class="opt-label">Mode</span>
+                  <select id="optMode">
+                    <option value="auto">Auto (Docker → local)</option>
+                    <option value="docker">Docker sandbox</option>
+                    <option value="local">Local static-only</option>
+                  </select>
+                </label>
+                <label class="opt">
+                  <span class="opt-label">Timeout</span>
+                  <div class="input-suffix-wrap">
+                    <input type="number" id="optTimeout" min="10" max="7200" step="10" value="900">
+                    <span>sec</span>
+                  </div>
+                </label>
+                <label class="switch-opt" title="Archive expansion, UPX unpacking and nested triage">
+                  <input type="checkbox" id="optDeep" checked>
+                  <span class="switch"></span>
+                  <span class="switch-copy"><b>Deep scan</b><em>archives · unpack</em></span>
+                </label>
+                <label class="switch-opt" title="Ghidra headless decompilation when available">
+                  <input type="checkbox" id="optDecompile" checked>
+                  <span class="switch"></span>
+                  <span class="switch-copy"><b>Decompile</b><em>Ghidra C output</em></span>
+                </label>
+                <label class="switch-opt" title="Try non-interactive Docker setup if the daemon is unreachable">
+                  <input type="checkbox" id="optAutoSetup" checked>
+                  <span class="switch"></span>
+                  <span class="switch-copy"><b>Auto setup</b><em>Docker bootstrap</em></span>
+                </label>
+              </div>
+              <div class="action-row">
+                <button class="btn primary lg" id="runBtn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z" fill="currentColor"/></svg>
+                  Run analysis
+                </button>
+                <button class="btn secondary" id="decompileBtn">Decompile only</button>
+                <span class="hint-inline" id="targetHint">no target selected</span>
+              </div>
+            </div>
+
+            <div class="card job-card" id="jobCard" hidden>
+              <div class="job-head">
+                <div class="job-id">
+                  <span class="pulse-dot" id="jobDot"></span>
+                  <div>
+                    <div class="job-title" id="jobTitle">Analysis running</div>
+                    <div class="job-sub" id="jobSub">preparing workspace…</div>
+                  </div>
+                </div>
+                <div class="job-right">
+                  <span class="chip" id="jobStage">queued</span>
+                  <span class="job-elapsed" id="jobElapsed">0.0s</span>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-bar" id="jobProgress"></div></div>
+              <div class="log-wrap">
+                <div class="log-head"><span>live log</span><span class="log-lines" id="logLines"></span></div>
+                <pre class="log-view" id="jobLog"></pre>
+              </div>
+            </div>
+
+            <div class="card result-card" id="resultCard" hidden>
+              <div class="result-head">
+                <div>
+                  <div class="eyebrow">result</div>
+                  <div class="result-name" id="resultName"></div>
+                  <div class="result-meta" id="resultMeta"></div>
+                </div>
+                <div class="score-ring" id="scoreRing" style="--score:0">
+                  <div class="score-inner">
+                    <span class="score-num" id="scoreNum">0</span>
+                    <span class="score-label">/ 100</span>
+                  </div>
+                </div>
+              </div>
+              <div class="verdict-row">
+                <span class="verdict-pill" id="resultVerdict">—</span>
+                <span class="chip" id="resultKill">kill switch: —</span>
+                <span class="chip" id="resultRansom">ransomware: —</span>
+                <span class="chip" id="resultPacked">packed: —</span>
+                <span class="chip" id="resultMode">mode: —</span>
+              </div>
+              <div class="findings-block" id="resultFindings"></div>
+              <div class="result-paths" id="resultPaths"></div>
+              <div class="action-row">
+                <button class="btn primary" id="openReportBtn">Open report</button>
+                <a class="btn secondary" id="openHtmlBtn" target="_blank" rel="noopener">Open HTML ↗</a>
+                <button class="btn ghost" id="copyReportPathBtn">Copy report path</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="stack side-stack">
+            <div class="card pad mini-card">
+              <div class="mini-title">Pipeline</div>
+              <ol class="pipeline">
+                <li><span>01</span><div><b>Intake</b><em>hashes, format, entropy</em></div></li>
+                <li><span>02</span><div><b>Strings &amp; IOCs</b><em>multi-layer decoding</em></div></li>
+                <li><span>03</span><div><b>Unpack &amp; expand</b><em>UPX, archives, nested</em></div></li>
+                <li><span>04</span><div><b>Disassemble</b><em>objdump symbols</em></div></li>
+                <li><span>05</span><div><b>Decompile</b><em>Ghidra headless</em></div></li>
+                <li><span>06</span><div><b>Behavior</b><em>capabilities, kill switch</em></div></li>
+                <li><span>07</span><div><b>Report</b><em>reports + source_codes</em></div></li>
+              </ol>
+            </div>
+            <div class="card pad mini-card">
+              <div class="mini-title-row">
+                <div class="mini-title">Recent reports</div>
+                <button class="linklike" id="goReportsBtn">view all</button>
+              </div>
+              <div id="recentReports" class="recent-list"><div class="empty-mini">No analyses yet</div></div>
+            </div>
+            <div class="card pad mini-card tips">
+              <div class="mini-title">Outputs</div>
+              <div class="out-row"><span>Reports</span><code id="reportsPath">~/reports</code></div>
+              <div class="out-row"><span>Sources</span><code id="sourcesPath">~/source_codes</code></div>
+              <div class="out-row"><span>Sandbox</span><code id="sandboxMode">—</code></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-reports">
+        <div class="reports-layout">
+          <div class="card pad report-list-panel">
+            <div class="list-head">
+              <input type="search" id="reportSearch" placeholder="Search reports…" autocomplete="off">
+              <span class="count-pill" id="reportCount">0</span>
+            </div>
+            <div class="report-list" id="reportList"></div>
+          </div>
+          <div class="card report-view-panel" id="reportViewPanel">
+            <div class="report-empty" id="reportEmpty">
+              <div class="empty-glyph">◎</div>
+              <div class="empty-title">Select a report</div>
+              <div class="empty-sub">Reports are stored in ~/reports with markdown, HTML and raw artifacts.</div>
+            </div>
+            <div class="report-viewer" id="reportViewer" hidden>
+              <div class="report-toolbar">
+                <div class="report-toolbar-meta">
+                  <div class="report-name" id="rvName"></div>
+                  <div class="report-sub" id="rvSub"></div>
+                </div>
+                <div class="report-toolbar-actions">
+                  <span class="score-badge" id="rvScore">0</span>
+                  <a class="btn ghost sm" id="rvOpenHtml" target="_blank" rel="noopener">HTML ↗</a>
+                  <a class="btn ghost sm" id="rvDownloadMd" download>MD ↓</a>
+                  <button class="btn ghost sm" id="rvCopyPath">Copy path</button>
+                </div>
+              </div>
+              <div class="report-chips" id="rvChips"></div>
+              <iframe id="reportFrame" title="Report preview"></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-agents">
+        <div class="agents-banner card">
+          <div>
+            <div class="section-title">Agent integration</div>
+            <div class="section-desc">Reev auto-detects coding agents on this machine and wires the MCP server + a reverse-engineering skill into each. The skill instructs agents to use Reev only for RE tasks.</div>
+          </div>
+          <div class="action-row tight">
+            <button class="btn primary" id="installBtn">Install / repair</button>
+            <button class="btn secondary" id="dryRunBtn">Dry run</button>
+            <button class="btn danger-ghost" id="uninstallBtn">Uninstall</button>
+          </div>
+        </div>
+        <div class="agent-grid" id="agentGrid"></div>
+        <div class="card pad install-result" id="installResult" hidden>
+          <div class="section-head">
+            <div>
+              <div class="section-title" id="installTitle">Install result</div>
+              <div class="section-desc" id="installMessage"></div>
+            </div>
+          </div>
+          <div id="installChanges" class="install-changes"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-system">
+        <div class="system-grid">
+          <div class="card pad sys-card">
+            <div class="sys-head">
+              <div class="sys-icon docker">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18c0 3-2 6-6 6H9c-3 0-5-2-6-6zm3-3h2v3H6v-3zm3 0h2v3H9v-3zm3 0h2v3h-2v-3zm3 0h2v3h-2v-3zM9 8h2v3H9V8zm3 0h2v3h-2V8zm0-3h2v3h-2V5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </div>
+              <div><div class="sys-name">Docker sandbox</div><div class="sys-sub" id="sysDockerState">checking…</div></div>
+              <span class="status-dot" id="sysDockerDot"></span>
+            </div>
+            <div class="sys-message" id="sysDockerMsg"></div>
+            <div class="sys-hint" id="sysDockerHint"></div>
+            <div class="sys-kv"><span>Image</span><code id="sysDockerImage">—</code></div>
+            <div class="sys-kv"><span>Isolation</span><code>--network none · read-only · cap-drop ALL</code></div>
+            <div class="action-row tight">
+              <button class="btn secondary" id="setupDockerBtn">Setup Docker</button>
+              <button class="btn ghost" id="refreshSysBtn">Refresh</button>
+            </div>
+          </div>
+
+          <div class="card pad sys-card">
+            <div class="sys-head">
+              <div class="sys-icon ghidra">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div><div class="sys-name">Decompiler</div><div class="sys-sub" id="sysGhidraState">checking…</div></div>
+              <span class="status-dot" id="sysGhidraDot"></span>
+            </div>
+            <div class="sys-message" id="sysGhidraMsg"></div>
+            <div class="sys-kv"><span>Ghidra</span><code id="sysGhidraPath">—</code></div>
+            <div class="sys-kv"><span>JAVA_HOME</span><code id="sysJavaPath">—</code></div>
+            <div class="sys-kv"><span>Fallback</span><code>objdump + symbol map</code></div>
+            <div class="action-row tight">
+              <button class="btn secondary" id="setupGhidraBtn">Install Ghidra locally</button>
+            </div>
+          </div>
+
+          <div class="card pad sys-card">
+            <div class="sys-head">
+              <div class="sys-icon paths">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              </div>
+              <div><div class="sys-name">Output folders</div><div class="sys-sub">reports + recovered source</div></div>
+            </div>
+            <div class="path-copy-row"><span>Reports</span><code id="sysReportsDir">—</code><button class="icon-btn copy" data-copy-target="sysReportsDir">copy</button></div>
+            <div class="path-copy-row"><span>Sources</span><code id="sysSourceDir">—</code><button class="icon-btn copy" data-copy-target="sysSourceDir">copy</button></div>
+            <div class="path-copy-row"><span>State</span><code id="sysStateDir">—</code><button class="icon-btn copy" data-copy-target="sysStateDir">copy</button></div>
+            <div class="sys-kv"><span>YARA</span><code id="sysYara">—</code></div>
+            <div class="sys-kv"><span>Python</span><code id="sysPython">—</code></div>
+          </div>
+
+          <div class="card pad sys-card setup-log-card" id="setupLogCard" hidden>
+            <div class="sys-head">
+              <div class="sys-icon log">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <div><div class="sys-name" id="setupLogTitle">Setup task</div><div class="sys-sub" id="setupLogSub">running…</div></div>
+              <span class="status-dot" id="setupLogDot"></span>
+            </div>
+            <pre class="log-view small" id="setupLog"></pre>
+          </div>
+
+          <div class="card pad sys-card config-card">
+            <div class="section-head">
+              <div>
+                <div class="section-title">Configuration</div>
+                <div class="section-desc">Saved to ~/.config/reev/config.json</div>
+              </div>
+            </div>
+            <form id="settingsForm" class="settings-form">
+              <label><span>Default mode</span>
+                <select name="mode"><option value="auto">auto</option><option value="docker">docker</option><option value="local">local</option></select>
+              </label>
+              <label><span>Timeout (sec)</span><input type="number" name="timeout_seconds" min="10" max="86400"></label>
+              <label><span>Docker image</span><input type="text" name="docker_image" spellcheck="false"></label>
+              <label><span>Docker memory</span><input type="text" name="docker_memory" spellcheck="false"></label>
+              <label><span>Docker CPUs</span><input type="text" name="docker_cpus" spellcheck="false"></label>
+              <label><span>Reports directory</span><input type="text" name="reports_dir" spellcheck="false"></label>
+              <label><span>Source directory</span><input type="text" name="source_dir" spellcheck="false"></label>
+              <label><span>YARA rules directory</span><input type="text" name="yara_rules_dir" spellcheck="false"></label>
+              <div class="action-row tight form-actions">
+                <button class="btn primary" type="submit">Save configuration</button>
+                <span class="hint-inline" id="settingsHint"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Reev launcher — works via symlink (resolves the real project root)."""
+import os
+import sys
+
+_REAL = os.path.realpath(os.path.abspath(__file__))
+_ROOT = os.path.dirname(os.path.dirname(_REAL))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+from reev.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())

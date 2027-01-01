@@ -1,0 +1,8 @@
+{
+  "name": "reev",
+  "private": true,
+  "description": "Reev — passive reverse engineering platform (Python stdlib). package.json exists only for tooling metadata; no npm dependencies are required.",
+  "scripts": {
+    "test": "python3 -m unittest discover -s tests -v"
+  }
+}
